@@ -1,0 +1,65 @@
+/* 🔵 MODERN GRADIENT SLIDER */
+
+.slider-blue {
+  -webkit-appearance: none;
+  width: 100%;
+  height: 6px;
+  border-radius: 10px;
+  outline: none;
+}
+
+/* Track */
+.slider-blue::-webkit-slider-runnable-track {
+  height: 6px;
+  border-radius: 10px;
+  background: linear-gradient(
+    to right,
+    #3b82f6 0%,
+    #3b82f6 var(--value),
+    #e5e7eb var(--value),
+    #e5e7eb 100%
+  );
+}
+
+/* Firefox */
+.slider-blue::-moz-range-track {
+  height: 6px;
+  border-radius: 10px;
+  background: #e5e7eb;
+}
+
+/* Thumb */
+.slider-blue::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  height: 16px;
+  width: 16px;
+  background: #1d4ed8;
+  border-radius: 50%;
+  margin-top: -5px;
+  cursor: pointer;
+  border: 2px solid white;
+}
+
+.slider-blue::-moz-range-thumb {
+  height: 16px;
+  width: 16px;
+  background: #1d4ed8;
+  border-radius: 50%;
+  cursor: pointer;
+}
+
+.recharts-wrapper *:focus {
+  outline: none !important;
+}
+
+.recharts-wrapper svg {
+  outline: none !important;
+}
+
+.recharts-wrapper svg:focus {
+  outline: none !important;
+}
+
+.recharts-surface {
+  outline: none !important;
+}
