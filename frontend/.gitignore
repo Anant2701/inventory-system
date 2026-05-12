@@ -24,4 +24,4 @@ dist-ssr
 *.sw?
 
 #Dataset file
-best_model.pkl
+Backend/models/best_model.pkl
