@@ -1,235 +1,224 @@
 import { useEffect, useState } from "react";
-import {
-  LineChart,
-  Line,
-  BarChart,
-  Bar,
-  CartesianGrid,
-  XAxis,
-  YAxis,
-  Tooltip,
-  ResponsiveContainer,
-} from "recharts";
-import {
-  Cpu,
-  TrendingUp,
-  Gauge,
-  Brain,
-  Database,
-  Layers,
-  GitBranch,
-} from "lucide-react";
+import { Users, UserPlus } from "lucide-react";
+import api from "../src/services/api";
 
-const ModelTraining = () => {
-  const [modelInfo, setModelInfo] = useState({});
-  const [featureData, setFeatureData] = useState([]);
-  const [comparisonData, setComparisonData] = useState([]);
-  const [dataset, setDataset] = useState([]);
-  const [predictionData, setPredictionData] = useState([]);
+function Modal({ title, children, onClose }) {
+  return (
+    <div
+      className="fixed inset-0 bg-black/50 flex items-center justify-center z-50"
+      onClick={onClose}
+    >
+      <div
+        className="bg-white rounded-xl p-6 w-[600px] max-w-[95vw]"
+        onClick={(e) => e.stopPropagation()}
+      >
+        <div className="flex justify-between mb-6">
+          <h2 className="text-xl font-semibold">{title}</h2>
+
+          <button onClick={onClose}>✕</button>
+        </div>
+
+        {children}
+      </div>
+    </div>
+  );
+}
+
+function CustomerForm({ onSave, onClose }) {
+  const [form, setForm] = useState({
+    name: "",
+    email: "",
+    phone: "",
+    city: "",
+  });
+
+  const handleSubmit = () => {
+    onSave(form);
+  };
+
+  return (
+    <div className="grid grid-cols-2 gap-4">
+      <input
+        className="border rounded-lg p-3"
+        placeholder="Customer Name"
+        value={form.name}
+        onChange={(e) => setForm({ ...form, name: e.target.value })}
+      />
+
+      <input
+        className="border rounded-lg p-3"
+        placeholder="Email"
+        value={form.email}
+        onChange={(e) => setForm({ ...form, email: e.target.value })}
+      />
+
+      <input
+        className="border rounded-lg p-3"
+        placeholder="Phone"
+        value={form.phone}
+        onChange={(e) => setForm({ ...form, phone: e.target.value })}
+      />
+
+      <input
+        className="border rounded-lg p-3"
+        placeholder="City"
+        value={form.city}
+        onChange={(e) => setForm({ ...form, city: e.target.value })}
+      />
+
+      <div className="col-span-2 flex justify-end gap-3 mt-4">
+        <button className="border px-4 py-2 rounded-lg" onClick={onClose}>
+          Cancel
+        </button>
+
+        <button
+          className="bg-indigo-600 text-white px-4 py-2 rounded-lg"
+          onClick={handleSubmit}
+        >
+          Save Customer
+        </button>
+      </div>
+    </div>
+  );
+}
+
+export default function Customers() {
+  const [customers, setCustomers] = useState([]);
+  const [loading, setLoading] = useState(true);
+  const [modalOpen, setModalOpen] = useState(false);
 
   useEffect(() => {
-    fetch("http://localhost:8000/model-info")
-      .then((res) => res.json())
-      .then((data) => setModelInfo(data));
-
-    fetch("http://localhost:8000/feature-importances")
-      .then((res) => res.json())
-      .then((data) => setFeatureData(data));
-
-    fetch("http://localhost:8000/model-comparison")
-      .then((res) => res.json())
-      .then((data) => setComparisonData(data));
-
-    fetch("http://localhost:8000/dataset-preview")
-      .then((res) => res.json())
-      .then((data) => setDataset(data));
-
-    fetch("http://localhost:8000/prediction-plot")
-      .then((res) => res.json())
-      .then((data) => setPredictionData(data));
+    fetchCustomers();
   }, []);
 
-  useEffect(() => {
-    fetch("http://localhost:8000/prediction-plot")
-      .then((res) => res.json())
-      .then((data) => {
-        console.log("Prediction Data:", data);
-        setPredictionData(data);
-      });
-  }, []);
+  const fetchCustomers = async () => {
+    try {
+      const response = await api.get("/customers/");
+      setCustomers(response.data);
+    } catch (error) {
+      console.error(error);
+      setCustomers([]);
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const handleSaveCustomer = async (customerData) => {
+    try {
+      await api.post("/customers/", customerData);
+
+      setModalOpen(false);
+
+      fetchCustomers();
+    } catch (error) {
+      console.error(error);
+    }
+  };
+
+  if (loading) {
+    return <div>Loading Customers...</div>;
+  }
 
   return (
     <div className="p-8 bg-gray-50 min-h-screen">
-      <h1 className="text-2xl font-semibold mb-6">Model Training Analytics</h1>
+      {/* HEADER */}
 
-      {/* METRIC TILES */}
+      <div className="flex items-center justify-between mb-8">
+        <div>
+          <h1 className="text-3xl font-bold">Customer Management</h1>
 
-      {/* COMPACT METRICS ROW */}
-
-      <div className="grid grid-cols-7 gap-3 mb-8">
-        <div className="bg-white p-3 rounded-lg shadow">
-          <div className="flex items-center gap-2 mb-1">
-            <Cpu className="text-green-500 w-5 h-5" />
-            <p className="text-xs text-gray-500">Model</p>
-          </div>
-
-          <p className="text-lg font-semibold text-green-600">
-            {modelInfo.model}
-          </p>
+          <p className="text-gray-500">Manage and monitor customers</p>
         </div>
 
-        <div className="bg-white p-3 rounded-lg shadow">
-          <div className="flex items-center gap-2 mb-1">
-            <TrendingUp className="text-blue-500 w-5 h-5" />
-            <p className="text-xs text-gray-500">R² Score</p>
+        <button
+          onClick={() => setModalOpen(true)}
+          className="bg-indigo-600 text-white px-5 py-2.5 rounded-lg"
+        >
+          + Add Customer
+        </button>
+      </div>
+
+      {/* KPI */}
+
+      <div className="grid grid-cols-1 md:grid-cols-3 gap-6 mb-8">
+        <div className="bg-white p-6 rounded-xl shadow">
+          <div className="flex items-center gap-2 mb-2">
+            <Users className="text-blue-500" />
+            <span>Total Customers</span>
           </div>
 
-          <p className="text-lg font-semibold text-blue-600">
-            {modelInfo.r2_score}
-          </p>
+          <h2 className="text-3xl font-bold text-blue-600">
+            {customers.length}
+          </h2>
         </div>
 
-        <div className="bg-white p-3 rounded-lg shadow">
-          <div className="flex items-center gap-2 mb-1">
-            <Gauge className="text-purple-500 w-5 h-5" />
-            <p className="text-xs text-gray-500">MAE</p>
+        <div className="bg-white p-6 rounded-xl shadow">
+          <div className="flex items-center gap-2 mb-2">
+            <UserPlus className="text-green-500" />
+            <span>Cities Covered</span>
           </div>
 
-          <p className="text-lg font-semibold text-purple-600">
-            {modelInfo.mae}
-          </p>
+          <h2 className="text-3xl font-bold text-green-600">
+            {new Set(customers.map((c) => c.city)).size}
+          </h2>
         </div>
 
-        <div className="bg-white p-3 rounded-lg shadow">
-          <div className="flex items-center gap-2 mb-1">
-            <Brain className="text-orange-500 w-5 h-5" />
-            <p className="text-xs text-gray-500">RMSE</p>
+        <div className="bg-white p-6 rounded-xl shadow">
+          <div className="flex items-center gap-2 mb-2">
+            <Users className="text-purple-500" />
+            <span>Emails Registered</span>
           </div>
 
-          <p className="text-lg font-semibold text-orange-600">
-            {modelInfo.rmse}
-          </p>
-        </div>
-
-        <div className="bg-white p-3 rounded-lg shadow">
-          <div className="flex items-center gap-2 mb-1">
-            <Database className="text-indigo-500 w-5 h-5" />
-            <p className="text-xs text-gray-500">Dataset</p>
-          </div>
-
-          <p className="text-lg font-semibold text-indigo-600">
-            {modelInfo.dataset_size}
-          </p>
-        </div>
-
-        <div className="bg-white p-3 rounded-lg shadow">
-          <div className="flex items-center gap-2 mb-1">
-            <Layers className="text-teal-500 w-5 h-5" />
-            <p className="text-xs text-gray-500">Features</p>
-          </div>
-
-          <p className="text-lg font-semibold text-teal-600">
-            {modelInfo.features}
-          </p>
-        </div>
-
-        <div className="bg-white p-3 rounded-lg shadow">
-          <div className="flex items-center gap-2 mb-1">
-            <GitBranch className="text-pink-500 w-5 h-5" />
-            <p className="text-xs text-gray-500">Split</p>
-          </div>
-
-          <p className="text-lg font-semibold text-pink-600">
-            {modelInfo.train_split}/{modelInfo.test_split}
-          </p>
+          <h2 className="text-3xl font-bold text-purple-600">
+            {customers.filter((c) => c.email).length}
+          </h2>
         </div>
       </div>
 
-      <div className="bg-white p-6 rounded-xl shadow mb-10">
-        <h2 className="text-lg font-semibold mb-4">
-          Actual vs Predicted UPDRS
-        </h2>
+      {/* CUSTOMER TABLE */}
 
-        <ResponsiveContainer width="100%" height={300}>
-          <LineChart data={predictionData}>
-            <CartesianGrid strokeDasharray="3 3" />
-
-            <XAxis dataKey="index" />
-
-            <YAxis />
-
-            <Tooltip />
-
-            <Line
-              type="monotone"
-              dataKey="actual"
-              stroke="#6366f1"
-              strokeWidth={3}
-            />
-
-            <Line
-              type="monotone"
-              dataKey="predicted"
-              stroke="#10b981"
-              strokeWidth={3}
-            />
-          </LineChart>
-        </ResponsiveContainer>
-      </div>
-
-      <div className="bg-white p-6 rounded-xl shadow mb-10">
-        <h2 className="text-lg font-semibold mb-4">Top Feature Importance</h2>
-
-        <ResponsiveContainer width="100%" height={300}>
-          <BarChart data={featureData}>
-            <CartesianGrid strokeDasharray="3 3" />
-
-            <XAxis dataKey="feature" />
-
-            <YAxis />
-
-            <Tooltip />
-
-            <Bar dataKey="importance" fill="#6366f1" />
-          </BarChart>
-        </ResponsiveContainer>
-      </div>
-
-      {/* DATASET TABLE */}
-
-      <div className="bg-white p-6 rounded-xl shadow mb-10">
-        <h2 className="text-lg font-semibold mb-4">Dataset Preview</h2>
-
-        <table className="w-full text-sm">
-          <thead className="border-b">
+      <div className="bg-white rounded-2xl shadow-sm border overflow-hidden">
+        <table className="w-full">
+          <thead className="bg-gray-50">
             <tr>
-              <th className="text-left p-2">Jitter</th>
-              <th className="text-left p-2">Shimmer</th>
-              <th className="text-left p-2">HNR</th>
-              <th className="text-left p-2">RPDE</th>
-              <th className="text-left p-2">DFA</th>
-              <th className="text-left p-2">Spread1</th>
-              <th className="text-left p-2">UPDRS</th>
+              <th className="px-6 py-4 text-left">ID</th>
+
+              <th className="px-6 py-4 text-left">Name</th>
+
+              <th className="px-6 py-4 text-left">Email</th>
+
+              <th className="px-6 py-4 text-left">Phone</th>
+
+              <th className="px-6 py-4 text-left">City</th>
             </tr>
           </thead>
 
           <tbody>
-            {dataset.map((row, i) => (
-              <tr key={i} className="border-b hover:bg-gray-50">
-                <td className="p-2">{row.jitter}</td>
-                <td className="p-2">{row.shimmer}</td>
-                <td className="p-2">{row.hnr}</td>
-                <td className="p-2">{row.rpde}</td>
-                <td className="p-2">{row.dfa}</td>
-                <td className="p-2">{row.spread1}</td>
-                <td className="p-2 font-semibold">{row.updrs}</td>
+            {customers.map((customer) => (
+              <tr key={customer.id} className="border-t hover:bg-gray-50">
+                <td className="px-6 py-4">#{customer.id}</td>
+
+                <td className="px-6 py-4 font-medium">{customer.name}</td>
+
+                <td className="px-6 py-4">{customer.email}</td>
+
+                <td className="px-6 py-4">{customer.phone}</td>
+
+                <td className="px-6 py-4">{customer.city}</td>
               </tr>
             ))}
           </tbody>
         </table>
       </div>
+
+      {modalOpen && (
+        <Modal title="Add Customer" onClose={() => setModalOpen(false)}>
+          <CustomerForm
+            onSave={handleSaveCustomer}
+            onClose={() => setModalOpen(false)}
+          />
+        </Modal>
+      )}
     </div>
   );
-};
-
-export default ModelTraining;
+}

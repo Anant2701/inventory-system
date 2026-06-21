@@ -1,275 +1,379 @@
-  import { useState, useRef } from "react";
-  import "./style.css";
 
-  export default function Prediction() {
-    const [formData, setFormData] = useState({
-      age: "",
-      gender: "",
-      tremor: 0,
-      rigidity: 0,
-      bradykinesia: 0,
-      balance: 0,
-      walking_difficulty: 0,
-      speech_problem: 0,
-      sleep_disorder: 0,
-      loss_of_smell: 0,
-      sleep_hours: 0,
-      activity_level: 0,
-      stress_level: "low",
-      disease_duration: 0,
-      updrs_score: 0,
-    });
+import { useState, useEffect } from "react";
+import api from "../src/services/api";
 
-    const [result, setResult] = useState(null);
-    const [showInfo, setShowInfo] = useState(false);
-    const resultRef = useRef(null);
-    const clamp = (val, min, max) => Math.max(min, Math.min(max, val));
+function StockBadge({ stockQuantity }) {
+  if (stockQuantity === 0)
+    return (
+      <span className="px-3 py-1 rounded-full text-xs bg-red-100 text-red-600">
+        Out of Stock
+      </span>
+    );
 
-    const handleChange = (e) => {
-      let value = e.target.value;
+  if (stockQuantity <= 10)
+    return (
+      <span className="px-3 py-1 rounded-full text-xs bg-yellow-100 text-yellow-600">
+        Low Stock
+      </span>
+    );
 
-      if (e.target.name === "disease_duration") {
-        value = clamp(parseFloat(value) || 0, 0, 100);
-      }
+  return (
+    <span className="px-3 py-1 rounded-full text-xs bg-green-100 text-green-600">
+      In Stock
+    </span>
+  );
+}
 
-      if (e.target.name === "updrs_score") {
-        value = Math.max(0, parseFloat(value) || 0);
-      }
+// ============================
+// Modal
+// ============================
 
-      setFormData({ ...formData, [e.target.name]: value });
-    };
+function Modal({ title, children, onClose }) {
+  return (
+    <div
+      className="fixed inset-0 bg-black/60 flex items-center justify-center z-50"
+      onClick={onClose}
+    >
+      <div
+        className="bg-white rounded-xl p-6 w-[600px] max-w-[95vw]"
+        onClick={(e) => e.stopPropagation()}
+      >
+        <div className="flex justify-between mb-6">
+          <h2 className="text-xl font-semibold">{title}</h2>
 
-    const handleSlider = (name, value) => {
-      const max = name === "sleep_hours" ? 24 : 5;
-      const val = clamp(parseInt(value), 0, max);
-      setFormData({ ...formData, [name]: val });
-    };
+          <button onClick={onClose}>✕</button>
+        </div>
 
-    const getUserProgress = () => {
-      const fields = [
-        "tremor","rigidity","bradykinesia","balance",
-        "walking_difficulty","speech_problem","sleep_disorder",
-        "loss_of_smell","activity_level"
-      ];
+        {children}
+      </div>
+    </div>
+  );
+}
 
-      let sum = fields.reduce((acc, f) => acc + formData[f], 0);
-      let max = fields.length * 5;
+// ============================
+// Product Form
+// ============================
 
-      return `${(sum / max) * 100}%`;
-    };
-
-    const handlePredict = async () => {
-  const response = await fetch("http://127.0.0.1:8000/predict", {
-    method: "POST",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify(formData),
+function ProductForm({ onSave, onClose }) {
+  const [form, setForm] = useState({
+    name: "",
+    sku: "",
+    price: "",
+    stock_quantity: "",
   });
 
-  const data = await response.json();
-  setResult(data);
+  const handleSubmit = () => {
+  if (
+    !form.name ||
+    !form.sku ||
+    !form.price ||
+    !form.stock_quantity
+  ) {
+    alert("Please fill all fields");
+    return;
+  }
 
-  // scroll to result
-  setTimeout(() => {
-   resultRef.current?.scrollIntoView({
-  behavior: "smooth",
-  block: "center",
-});
-  }, 100);
+  onSave({
+    name: form.name,
+    sku: form.sku,
+    price: Number(form.price),
+    stock_quantity: Number(form.stock_quantity),
+  });
 };
 
-    const FeatureRow = (label, name) => {
-      const max = name === "sleep_hours" ? 24 : 5;
+  return (
+    <div className="grid grid-cols-2 gap-4">
 
-      return (
-        <div className="flex flex-col gap-1">
+      <input
+        className="border rounded-lg p-3"
+        placeholder="Product Name"
+        value={form.name}
+        onChange={(e) =>
+          setForm({ ...form, name: e.target.value })
+        }
+      />
 
-          <div className="flex items-center gap-4">
-            <span className="w-40">{label}</span>
+      <input
+        className="border rounded-lg p-3"
+        placeholder="SKU"
+        value={form.sku}
+        onChange={(e) =>
+          setForm({ ...form, sku: e.target.value })
+        }
+      />
 
-            <input
-              type="range"
-              min="0"
-              max={max}
-              value={formData[name]}
-              onChange={(e) => handleSlider(name, e.target.value)}
-              className="flex-1 slider-blue"
-              style={{ "--value": `${(formData[name] / max) * 100}%` }}
-            />
+      <input
+        className="border rounded-lg p-3"
+        type="number"
+        placeholder="Price"
+        value={form.price}
+        onChange={(e) =>
+          setForm({ ...form, price: e.target.value })
+        }
+      />
 
-            <input
-              type="number"
-              min="0"
-              max={max}
-              value={formData[name]}
-              onChange={(e) => handleSlider(name, e.target.value)}
-              className="w-16 border rounded px-2 py-1 text-center"
-            />
-          </div>
-        </div>
-      );
-    };
+      <input
+        className="border rounded-lg p-3"
+        type="number"
+        placeholder="Stock Quantity"
+        value={form.stock_quantity}
+        onChange={(e) =>
+          setForm({
+            ...form,
+            stock_quantity: e.target.value,
+          })
+        }
+      />
 
-    const getSeverityColor = (severity) => {
-    return `
-      ${severity === "Very Mild" ? "bg-green-300 text-green-700" : ""}
-      ${severity === "Mild" ? "bg-green-100 text-green-700" : ""}
-      ${severity === "Moderate" ? "bg-yellow-100 text-yellow-700" : ""}
-      ${severity === "Severe" ? "bg-red-100 text-red-700" : ""}
-      ${severity === "Very Severe" ? "bg-purple-100 text-purple-700" : ""}
-    `;
-  };
+      <div className="col-span-2 flex justify-end gap-3 mt-4">
+        <button
+          className="border px-4 py-2 rounded-lg"
+          onClick={onClose}
+        >
+          Cancel
+        </button>
 
-    return (
-        <div className="p-10">
-  {result && (
-    <div ref={resultRef} className="bg-white shadow rounded-xl p-4 border mb-6">
-        <h2 className="text-xl font-semibold mb-3">Prediction Result</h2>
-
-        <p>UPDRS: <b>{result.updrs_score}</b></p>
-
-      <p className="mb-2">
-        Severity:{" "}
-        <span className={`px-3 py-1 rounded-full text-sm font-semibold ${getSeverityColor(result.severity)}`}>
-          {result.severity}
-        </span>
-      </p>
-
-      <p className="mb-3">
-        Accuracy: <b className="text-blue-600">{result.accuracy}%</b>
-      </p>
-
-      {/* Progress Bar */}
-      <div className="w-full bg-gray-200 h-3 rounded">
-        <div
-          className={`h-3 rounded transition-all duration-500 ${getSeverityColor(result.severity)}`}
-          style={{ width: `${Math.min(result.updrs_score * 2, 100)}%` }}
-        ></div>
+        <button
+          className="bg-indigo-600 text-white px-4 py-2 rounded-lg"
+          onClick={handleSubmit}
+        >
+          Save Product
+        </button>
       </div>
 
     </div>
-  )}
+  );
+}
 
+// ============================
+// Products Page
+// ============================
 
-        <div className="bg-white shadow rounded-xl p-6 border">
+export default function Products() {
+  const [products, setProducts] = useState([]);
+  const [loading, setLoading] = useState(true);
+  const [modalOpen, setModalOpen] = useState(false);
 
-          <h2 className="text-xl font-semibold mb-4">
-            Patient Information
-          </h2>
+  useEffect(() => {
+    fetchProducts();
+  }, []);
 
-          <div className="flex gap-4 mb-4">
-            <input
-              type="number"
-              min="0"
-              name="age"
-              placeholder="Age"
-              className="border p-2 rounded w-full"
-              onChange={handleChange}
-            />
+ const fetchProducts = async () => {
+  try {
+    setLoading(true);
 
-          <select
-    name="gender"
-    value={formData.gender}
-    className="border p-2 rounded w-full"
-    onChange={handleChange}
-  >
-    <option value="" disabled>Select Gender</option>
-    <option value="male">Male</option>
-    <option value="female">Female</option>
-    <option value="other">Others</option>
-  </select>
-          </div>
+    const response = await api.get("/products");
 
-          <hr className="mb-4" />
+    console.log("Products:", response.data);
 
-          <h3 className="text-lg font-semibold mb-4">
-            Clinical Features
-          </h3>
+    setProducts(response.data);
+  } catch (error) {
+    console.error("Error fetching products:", error);
 
-          <div className="grid grid-cols-2 gap-x-10 gap-y-4">
-
-            {FeatureRow("Tremor Severity", "tremor")}
-            {FeatureRow("Sleep Hours", "sleep_hours")}
-
-            {FeatureRow("Rigidity Level", "rigidity")}
-            {FeatureRow("Physical Activity", "activity_level")}
-
-            {FeatureRow("Bradykinesia (Slow Movements)", "bradykinesia")}
-            <div className="flex items-center gap-4">
-              <span className="w-40">Stress Level</span>
-              <select
-                name="stress_level"
-                value={formData.stress_level}
-                onChange={handleChange}
-                className="flex-1 border rounded p-2"
-              >
-                <option value="low">Low</option>
-                <option value="medium">Medium</option>
-                <option value="high">High</option>
-              </select>
-            </div>
-
-            {FeatureRow("Balance Issues", "balance")}
-            <div className="flex items-center gap-4">
-              <span className="w-40">Disease Durations (years)</span>
-              <input
-                type="number"
-                name="disease_duration"
-                min="0"
-                className="flex-1 border rounded p-2"
-                onChange={handleChange}
-              />
-            </div>
-
-            {FeatureRow("Walking Difficulty", "walking_difficulty")}
-            <div className="flex flex-col gap-2">
-              <div className="flex items-center gap-4">
-                <span className="w-40 flex items-center gap-1">
-                  UPDRS Score
-                  <span
-                    className="cursor-pointer text-blue-600"
-                    onClick={() => setShowInfo(!showInfo)}
-                  >
-                    ⓘ
-                  </span>
-                </span>
-
-                <input
-                  type="number"
-                  min="0"
-                  name="updrs_score"
-                  className="flex-1 border rounded p-2"
-                  onChange={handleChange}
-                />
-              </div>
-
-            
-              {showInfo && (
-                <div className="text-xs text-gray-600 bg-gray-100 p-2 rounded">
-                  UPDRS measures Parkinson’s severity based on motor and
-                  non-motor symptoms.
-                </div>
-              )}
-            </div>
-
-            {FeatureRow("Speech Problem", "speech_problem")}
-            <div></div>
-
-            {FeatureRow("Sleep Disorder", "sleep_disorder")}
-            <div></div>
-
-            {FeatureRow("Loss of Smell", "loss_of_smell")}
-            <div></div>
-
-          </div>
-  <div className="flex justify-center mt-6">
-    <button
-      onClick={handlePredict}
-      className="bg-blue-600 text-white px-6 py-2 rounded"
-    >
-      Predict Parkinson's
-    </button>
-  </div>
-        </div>
-      </div>
-    );
+    setProducts([]);
+  } finally {
+    setLoading(false);
   }
+};
+
+ const handleSaveProduct = async (productData) => {
+  try {
+    const response = await api.post(
+      "/products",
+      productData
+    );
+
+    setProducts((prev) => [
+      ...prev,
+      response.data,
+    ]);
+
+    setModalOpen(false);
+  } catch (error) {
+    console.error(error);
+  }
+};
+
+  const stats = {
+    total: products.length,
+    low: products.filter(
+      (p) => p.stock_quantity > 0 && p.stock_quantity <= 10
+    ).length,
+    out: products.filter(
+      (p) => p.stock_quantity === 0
+    ).length,
+    value: products.reduce(
+      (sum, p) =>
+        sum + p.stock_quantity * p.price,
+      0
+    ),
+  };
+
+  if (loading) {
+    return <div>Loading Products...</div>;
+  }
+
+  return (
+  <div className="p-6 md:p-8">
+
+    {/* Header */}
+
+    <div className="flex items-center justify-between mb-8">
+      <div>
+        <h1 className="text-3xl font-bold text-gray-900">
+          Products
+        </h1>
+
+        <p className="text-gray-500 mt-1">
+          Manage inventory, stock levels and product catalog
+        </p>
+      </div>
+
+      <button
+        className="bg-indigo-600 hover:bg-indigo-700 text-white px-5 py-2.5 rounded-lg font-medium transition"
+        onClick={() => setModalOpen(true)}
+      >
+        + Add Product
+      </button>
+    </div>
+
+    {/* Stats */}
+
+    <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-6 mb-8">
+
+      <div className="bg-white rounded-2xl p-6 shadow-sm border border-gray-100">
+        <p className="text-sm text-gray-500 mb-2">
+          Total Products
+        </p>
+
+        <h2 className="text-3xl font-bold text-gray-900">
+          {stats.total}
+        </h2>
+      </div>
+
+      <div className="bg-white rounded-2xl p-6 shadow-sm border border-gray-100">
+        <p className="text-sm text-gray-500 mb-2">
+          Low Stock
+        </p>
+
+        <h2 className="text-3xl font-bold text-yellow-500">
+          {stats.low}
+        </h2>
+      </div>
+
+      <div className="bg-white rounded-2xl p-6 shadow-sm border border-gray-100">
+        <p className="text-sm text-gray-500 mb-2">
+          Out of Stock
+        </p>
+
+        <h2 className="text-3xl font-bold text-red-500">
+          {stats.out}
+        </h2>
+      </div>
+
+      <div className="bg-white rounded-2xl p-6 shadow-sm border border-gray-100">
+        <p className="text-sm text-gray-500 mb-2">
+          Inventory Value
+        </p>
+
+        <h2 className="text-3xl font-bold text-green-600">
+          ₹{stats.value.toLocaleString()}
+        </h2>
+      </div>
+
+    </div>
+
+    {/* Table Section */}
+
+    <div className="bg-white rounded-2xl shadow-sm border border-gray-100 overflow-hidden">
+
+      <div className="px-6 py-5 border-b border-gray-100">
+        <h2 className="text-lg font-semibold text-gray-800">
+          Product Inventory
+        </h2>
+      </div>
+
+      <table className="w-full">
+
+        <thead className="bg-gray-50">
+          <tr>
+            <th className="px-6 py-4 text-left text-sm font-semibold text-gray-600">
+              ID
+            </th>
+
+            <th className="px-6 py-4 text-left text-sm font-semibold text-gray-600">
+              Product Name
+            </th>
+
+            <th className="px-6 py-4 text-left text-sm font-semibold text-gray-600">
+              SKU
+            </th>
+
+            <th className="px-6 py-4 text-left text-sm font-semibold text-gray-600">
+              Price
+            </th>
+
+            <th className="px-6 py-4 text-left text-sm font-semibold text-gray-600">
+              Stock
+            </th>
+
+            <th className="px-6 py-4 text-left text-sm font-semibold text-gray-600">
+              Status
+            </th>
+          </tr>
+        </thead>
+
+        <tbody>
+          {products.map((product) => (
+            <tr
+              key={product.id}
+              className="border-t hover:bg-gray-50 transition"
+            >
+              <td className="px-6 py-4 text-gray-700">
+                #{product.id}
+              </td>
+
+              <td className="px-6 py-4 font-medium text-gray-900">
+                {product.name}
+              </td>
+
+              <td className="px-6 py-4 text-gray-600">
+                {product.sku}
+              </td>
+
+              <td className="px-6 py-4 font-medium">
+                ₹{product.price}
+              </td>
+
+              <td className="px-6 py-4">
+                {product.stock_quantity}
+              </td>
+
+              <td className="px-6 py-4">
+                <StockBadge
+                  stockQuantity={product.stock_quantity}
+                />
+              </td>
+            </tr>
+          ))}
+        </tbody>
+
+      </table>
+
+    </div>
+
+    {modalOpen && (
+      <Modal
+        title="Add Product"
+        onClose={() => setModalOpen(false)}
+      >
+        <ProductForm
+          onSave={handleSaveProduct}
+          onClose={() => setModalOpen(false)}
+        />
+      </Modal>
+    )}
+
+  </div>
+);
+}

@@ -15,9 +15,9 @@ function App() {
 
       <Route element={<AppLayout />}>
         <Route path="/dashboard" element={<Dashboard />} />
-        <Route path="/prediction" element={<Prediction />} />
-        <Route path="/modeltraining" element={<Model />} />
-        <Route path="/historicaldata" element={<HistoricalData />} />
+        <Route path="/products" element={<Prediction />} />
+        <Route path="/customers" element={<Model />} />
+        <Route path="/orders" element={<HistoricalData />} />
       </Route>
     </Routes>
   );

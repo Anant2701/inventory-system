@@ -1,10 +1,10 @@
-import {
+ import {
   LayoutDashboard,
-  Brain,
-  LineChart,
+  Users,
+  Package,
+  ShoppingCart,
   LogOut,
-  Activity,
-  Clipboard,
+  Boxes,
 } from "lucide-react";
 import { useNavigate, useLocation } from "react-router-dom";
 
@@ -14,74 +14,95 @@ const Sidebar = () => {
 
   return (
     <div className="h-screen w-72 bg-white border-r border-gray-200 flex flex-col">
-      <div className="p-6 flex items-center gap-3">
-        <Activity size={28} className="text-blue-800" />
-        <h1 className="text-xl font-semibold text-gray-800">NeuroPredict</h1>
+
+      {/* Logo */}
+
+      <div className="p-6 flex items-center gap-3 border-b border-gray-100">
+        <div className="p-2 bg-indigo-100 rounded-xl">
+          <Boxes size={24} className="text-indigo-600" />
+        </div>
+
+        <div>
+          <h1 className="text-xl font-bold text-gray-800">
+            InventoryPro
+          </h1>
+
+         
+        </div>
       </div>
 
-      <div className="flex flex-col gap-2 px-4">
+      {/* Navigation */}
+
+      <div className="flex flex-col gap-2 px-4 py-6">
+
         <button
           onClick={() => navigate("/dashboard")}
-          className={`flex items-center gap-3 px-4 py-3 rounded-lg transition
-    ${
-      location.pathname === "/dashboard"
-        ? "bg-gray-100 text-black-600 font-medium"
-        : "hover:bg-gray-100"
-    }`}
+          className={`flex items-center gap-3 px-4 py-3 rounded-xl transition-all
+          ${
+            location.pathname === "/dashboard"
+              ? "bg-indigo-50 text-indigo-600 font-semibold"
+              : "text-gray-600 hover:bg-gray-100"
+          }`}
         >
           <LayoutDashboard size={20} />
           Dashboard
         </button>
 
         <button
-          onClick={() => navigate("/modeltraining")}
-          className={`flex items-center gap-3 px-4 py-3 rounded-lg transition
-    ${
-      location.pathname === "/modeltraining"
-        ? "bg-gray-100 text-black-600 font-medium"
-        : "hover:bg-gray-100"
-    }`}
+          onClick={() => navigate("/customers")}
+          className={`flex items-center gap-3 px-4 py-3 rounded-xl transition-all
+          ${
+            location.pathname === "/customers"
+              ? "bg-indigo-50 text-indigo-600 font-semibold"
+              : "text-gray-600 hover:bg-gray-100"
+          }`}
         >
-          <Brain size={20} />
-          Model Training
+          <Users size={20} />
+          Customers
         </button>
 
         <button
-          onClick={() => navigate("/prediction")}
-          className={`flex items-center gap-3 px-4 py-3 rounded-lg transition
-    ${
-      location.pathname === "/prediction"
-        ? "bg-gray-100 text-black-600 font-medium"
-        : "hover:bg-gray-100"
-    }`}
+          onClick={() => navigate("/products")}
+          className={`flex items-center gap-3 px-4 py-3 rounded-xl transition-all
+          ${
+            location.pathname === "/products"
+              ? "bg-indigo-50 text-indigo-600 font-semibold"
+              : "text-gray-600 hover:bg-gray-100"
+          }`}
         >
-          <LineChart size={20} />
-          Predictions
+          <Package size={20} />
+          Products
         </button>
 
         <button
-          onClick={() => navigate("/historicaldata")}
-          className={`flex items-center gap-3 px-4 py-3 rounded-lg transition
-    ${
-      location.pathname === "/historicaldata"
-        ? "bg-gray-100 text-black-600 font-medium"
-        : "hover:bg-gray-100"
-    }`}
+          onClick={() => navigate("/orders")}
+          className={`flex items-center gap-3 px-4 py-3 rounded-xl transition-all
+          ${
+            location.pathname === "/orders"
+              ? "bg-indigo-50 text-indigo-600 font-semibold"
+              : "text-gray-600 hover:bg-gray-100"
+          }`}
         >
-          <Clipboard size={20} />
-          Prediction History
+          <ShoppingCart size={20} />
+          Orders
         </button>
+
       </div>
 
-      <div className="mt-auto p-4">
+      {/* Logout */}
+
+      <div className="mt-auto p-4 border-t border-gray-100">
+
         <button
           onClick={() => navigate("/logout")}
-          className="flex items-center gap-3 w-full px-4 py-3 rounded-lg hover:bg-red-200 text-red-500 transition"
+          className="flex items-center gap-3 w-full px-4 py-3 rounded-xl text-red-500 hover:bg-red-50 transition"
         >
           <LogOut size={20} />
           Logout
         </button>
+
       </div>
+
     </div>
   );
 };
